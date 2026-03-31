@@ -1,0 +1,64 @@
+{% extends 'layout.html' %} {% block body %}
+<form method="POST" hx-target="#resultado-new" hx-post="/new" action="/new">
+  <div style="padding: 20px" class="query-content">
+    <div>
+      <!-- Name -->
+      <input
+        type="text"
+        name="name"
+        style="margin-top: 20px"
+        class="form-control"
+        placeholder="Name"
+        aria-label="Text"
+      />
+
+      <!-- abstract -->
+      <textarea
+        name="abstract"
+        style="margin-top: 20px"
+        class="form-control"
+        placeholder="Write a short description to embedding..."
+        aria-label="abstract"
+      ></textarea>
+
+      <!-- Topics -->
+      <input
+        type="text"
+        style="margin-top: 20px"
+        class="form-control"
+        name="topics"
+        placeholder="Optional topics separated with commas"
+        aria-label="Text"
+      />
+
+      <!-- Execution method -->
+      <input
+        type="text"
+        style="margin-top: 20px"
+        class="form-control"
+        name="execution-code"
+        placeholder="Optional execution code"
+        aria-label="Text"
+      />
+
+      <!-- content -->
+      <textarea
+        name="content"
+        style="margin-top: 20px"
+        class="form-control"
+        placeholder="Write down what you want it to save..."
+        aria-label="content"
+      ></textarea>
+      <button
+        class="btn btn-primary"
+        style="width: 100%; margin-bottom: 10px"
+        type="submit"
+      >
+        Save
+      </button>
+    </div>
+    <div style="min-width: 100%; text-align: center"></div>
+  </div>
+</form>
+<div id="resultado-new"></div>
+{% endblock %}

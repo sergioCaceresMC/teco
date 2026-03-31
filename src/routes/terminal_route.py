@@ -1,0 +1,102 @@
+import sys, os
+from flask import (
+    Flask, 
+    Blueprint, 
+    render_template, 
+    request, 
+    flash,
+    redirect, 
+    url_for, 
+    jsonify
+)
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from utils.orders import (
+    find_document, 
+    new_document,
+    get_document, 
+    update_document,
+    delete_document
+)
+from utils.create_document import create_document
+
+terminal = Blueprint("terminal", __name__)
+
+@terminal.route("/terminal/get", methods=["POST"])
+def get_document_terminal():
+    if request.method == "POST":
+        data: dict = request.get_json()
+        id = data["id"]
+        resultado = get_document(id)
+        return jsonify(resultado)
+    # Retornar el template
+    return render_template("error.html")
+
+@terminal.route("/terminal/find", methods=["POST"])
+def find_document_terminal():
+    if request.method == "POST":
+        data: dict = request.get_json()
+        query = data["search"]
+        if "max" in data.keys():
+            k = data["max"]
+        else:
+            k = 5
+        resultado = find_document(query, k)
+        return jsonify(resultado)
+    
+    # Retornar el template
+    return render_template("error.html")
+
+@terminal.route("/terminal/update", methods=["POST"])
+def update_document_terminal():
+    try:
+        data: dict = request.get_json()
+        metadata = {
+            "title": data["title"],
+            "name" : data["name"],
+            "execution": data["execution"],
+            "topics": data["topics"],
+            "dir": data["dir"]
+        }
+        if not update_document(data["id"], f"{data["title"]}\n{data["name"]}\n{data["abstract"]}", metadata): raise Exception("Error al actualizar los datos") 
+        return jsonify({
+            "status":"ok",
+            "dir": data["dir"]
+        }), 200
+    except Exception as e:
+        return jsonify({"status":"error", "error": e}), 500
+
+@terminal.route("/terminal/delete", methods=["POST"])
+def delete_document_terminal():
+    try:
+        data: dict = request.get_json()
+        if not delete_document(data["id"]): raise Exception("El documento no se borró")
+        return jsonify({
+            "status":"ok"
+        }), 200
+    except Exception as e:
+        return jsonify({"status":"error", "error": e}), 500
+
+@terminal.route("/terminal/new", methods=["POST"])
+def new_document_terminal():
+    try:
+        data: dict = request.get_json()
+        print("data")
+        dir = create_document(data["name"], "# Write your code here")
+        print("dir")
+        metadata = {
+            "title": data["title"],
+            "name" : data["name"],
+            "execution": data["execution"],
+            "topics": data["topics"],
+            "dir": dir
+        }
+        if not dir: raise Exception("Error")
+        new_document(f"{data["name"]}\n{data["abstract"]}", metadata)
+        return jsonify({
+            "status":"ok",
+            "dir": dir
+        }), 200
+    except Exception as e:
+        return jsonify({"status":"error", "error": e}), 500
