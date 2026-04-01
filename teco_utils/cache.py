@@ -4,7 +4,9 @@ import json
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-CACHE_PATH = os.getenv("CACHE_PATH", "cache.json")
+CACHE = os.getenv("CACHE_PATH", "cache.json")
+DIR = os.getenv("DIR", "")
+CACHE_PATH = os.path.abspath(os.path.join(DIR, CACHE))
 
 def get_cache():
     if os.path.exists(CACHE_PATH):

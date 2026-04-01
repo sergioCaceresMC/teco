@@ -30,6 +30,7 @@ def wakeup_teco():
             index_path
         ], shell=False, creationflags=subprocess.CREATE_NO_WINDOW)
         print(image)
+        print("Teco has woken up")
         return True
         
 
@@ -38,4 +39,12 @@ def sleep_teco():
         send_json("/control", {"action":"off"})
         return False
     except Exception as e:
+        print("Teco goes to sleep")
         return True
+
+def check_teco():
+    try:
+        send_json("/control", {"action":"on"})
+        return True
+    except Exception as e:
+        return False

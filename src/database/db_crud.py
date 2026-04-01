@@ -5,7 +5,10 @@ from uuid import uuid4
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 
-CHROMA_PATH: str = str(os.getenv("CHROMA_PATH"))
+DIR: str = os.getenv("DIR", "")
+CHROMA: str = os.getenv("CHROMA_PATH", "chromadb")
+CHROMA_PATH = os.path.abspath(os.path.join(DIR, CHROMA))
+
 logger = logging.getLogger(__name__)
 
 def reset_data(embedding_model) -> Chroma:

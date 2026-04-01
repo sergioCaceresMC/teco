@@ -6,6 +6,8 @@ __pycache__/
 
 .pytest_cache/
 
+cache_memory.json
+
 models/
 
 others/
