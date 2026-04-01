@@ -27,7 +27,8 @@ def open_document(path_dir, name="", mode = 1):
         if mode == 2: # create
             create_empty_document(ruta_completa)
         else: 
-            print("El documento ya existe en la ruta")
+            if mode != 1: # find
+                print("El documento ya existe en la ruta")
     
     if EDITOR_MODE != "app":
         subprocess.Popen([

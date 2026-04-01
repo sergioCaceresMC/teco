@@ -16,7 +16,7 @@ def control():
     if data and data.get("action") == "off":
         os._exit(0)
 
-    return jsonify({"status": "no action"}), 400
+    return jsonify({"status": "on"}), 400
 
 app.register_blueprint(web)
 app.register_blueprint(terminal)

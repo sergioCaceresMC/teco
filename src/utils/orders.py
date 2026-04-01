@@ -65,11 +65,17 @@ def new_document(
 def delete_document(id: str):
     doc = get_data(db, id)
     if not doc: return False
+    print(doc)
+    path = os.path.abspath(os.path.expanduser(doc["metadatas"][0]["dir"]))
     try: 
-        os.remove(doc["metadata"]["dir"])
+        if os.path.exists(path):
+            os.remove(path)
+        else:
+            print(f"El archivo no existe: {path}")
         remove_data(database=db, ids=[id])
         return True
     except Exception as e:
+        print("Error al borrar el documento del path")
         return False
 
 def update_document(id, metadata, description):

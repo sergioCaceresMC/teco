@@ -17,4 +17,4 @@ if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
     init_system()
 
 if __name__=="__main__":
-    app.run(port=PORT, debug=False)
+    app.run(port=PORT, debug=True)

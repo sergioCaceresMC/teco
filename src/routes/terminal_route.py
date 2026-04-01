@@ -65,18 +65,21 @@ def update_document_terminal():
             "dir": data["dir"]
         }), 200
     except Exception as e:
-        return jsonify({"status":"error", "error": e}), 500
+        return jsonify({"status":"error"}), 500
 
 @terminal.route("/terminal/delete", methods=["POST"])
 def delete_document_terminal():
     try:
         data: dict = request.get_json()
-        if not delete_document(data["id"]): raise Exception("El documento no se borró")
+        print(data)
+        if not delete_document(data["id"]): 
+            raise Exception("El documento no se borró")
         return jsonify({
             "status":"ok"
         }), 200
     except Exception as e:
-        return jsonify({"status":"error", "error": e}), 500
+        print(e)
+        return jsonify({"status":"error"}), 500
 
 @terminal.route("/terminal/new", methods=["POST"])
 def new_document_terminal():

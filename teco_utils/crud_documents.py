@@ -52,7 +52,8 @@ def delete_document(id: str):
         "id": id
     }
     try:
-        return send_json("/terminal/delete", data)
+        r = send_json("/terminal/delete", data)
+        return r["status"] != "error"
     except Exception as e:
         return False
 

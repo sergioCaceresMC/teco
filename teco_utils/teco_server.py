@@ -7,12 +7,31 @@ sys.path.append(dir_path)
 
 from teco_utils.comunication_post import send_json
 
+image ='''                
+           ██          
+          █          
+     █████████████     
+   ████  █████  ████   
+   ████  █████  ████   
+    ███████████████   
+       ██     ██         
+'''
+
 def wakeup_teco():
-    init_path = os.path.abspath(os.path.join(dir_path,".venv/Scripts/python.exe"))
-    index_path = os.path.abspath(os.path.join(dir_path,"index.py"))
-    subprocess.Popen([
-        "wt", init_path, index_path
-    ], shell=False, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+    try:
+        send_json("/control", {"action":"on"})
+        return False
+    except Exception as e:
+        init_path = os.path.abspath(os.path.join(dir_path,".venv/Scripts/python.exe"))
+        index_path = os.path.abspath(os.path.join(dir_path,"index.py"))
+        subprocess.Popen([
+            # "wt",
+            init_path, 
+            index_path
+        ], shell=False, creationflags=subprocess.CREATE_NO_WINDOW)
+        print(image)
+        return True
+        
 
 def sleep_teco():
     try:
