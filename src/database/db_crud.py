@@ -79,7 +79,7 @@ def add_data(
         ]
         uuids = [str(uuid4()) for _ in range(len(documents))]
         database.add_documents(documents=documents, ids=uuids)
-        print(f"{len(documents)} documents were added")
+        logger.info(f"{len(documents)} documents were added")
         return True
     except Exception as e:
         return False

@@ -90,23 +90,35 @@ def delete_document_terminal():
 def new_document_terminal():
     try:
         data: dict = request.get_json()
-        #print("data", json.dumps(data), ("dir" in data))
-        if not "dir" in data:
-            dir = create_document(data["name"], "# Write your code here")
-        else:
-            dir = data["dir"]
-        metadata = {
-            "title": data["title"],
-            "name" : data["name"],
-            "execution": data["execution"],
-            "topics": data["topics"],
-            "dir": dir
-        }
-        if not dir: raise Exception("Error")
-        new_document(f"{data["abstract"]}", metadata)
+        docs: list = data["docs"]
+        docs_dir: list = []
+        errors: list = []
+        for doc in docs:
+            try:
+                if not "dir" in doc:
+                    dir = create_document(doc["name"], "# Write your code here")
+                else:
+                    dir = doc["dir"]
+                metadata = {
+                    "title": doc["title"],
+                    "name" : doc["name"],
+                    "execution": doc["execution"],
+                    "topics": doc["topics"],
+                    "dir": dir
+                }
+
+                if not dir: raise Exception("Error")
+                docs_dir.append(doc["title"])
+                new_document(f"{doc["abstract"]}", metadata)
+
+            except Exception as e:
+
+                errors.append(doc["title"])
+        
         return jsonify({
             "status":"ok",
-            "dir": dir
+            "dir": docs_dir,
+            "error": errors
         }), 200
     except Exception as e:
         return jsonify({"status":"error", "error": e}), 500

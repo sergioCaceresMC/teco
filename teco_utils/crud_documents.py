@@ -1,5 +1,6 @@
 import sys
-import os, json
+import os 
+import json
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -15,7 +16,7 @@ def create_document(title: str,
                     ):
     # Rellenar datos de metadatos
     if dir != "":
-        name = os.path.dirname(dir)
+        name = os.path.basename(dir)
     elif not name or name == "":
         extension = input("Extension:").removeprefix(".")
         name = ".".join([name.replace(" ","_").lower(), extension])
@@ -38,17 +39,17 @@ def create_document(title: str,
     }
     if dir != "":
         metadata["dir"] = dir
-    print(json.dumps(metadata, indent=4))
+    # print(json.dumps(metadata, indent=4))
     try:
-        r = send_json("/terminal/new", metadata)
+        r = send_json("/terminal/new", {"docs": [metadata]})
     except Exception as e:
         print("Ha ocurrido un error al conectar con Teco-server")
         return
     if r["status"] == "ok":
         if dir != "":
-            open_document(r["dir"], "", 0)
+            open_document(r["dir"][0], "", 0)
         if dir == "":
-            open_document(r["dir"], "", 2)
+            open_document(r["dir"][0], "", 2)
         print("Entrada guardada")
     else:
         print("Ha ocurrido un error al crear el documento")
@@ -110,7 +111,7 @@ def find_document(query: str, k=5):
     except Exception as e:
         return False
 
-def _get_document(id: str):
+def get_document(id: str):
     data = {
         "id":id
     }
@@ -119,5 +120,24 @@ def _get_document(id: str):
     except Exception as e:
         return False
 
+def create_documents(dir):
     
+    dir = os.path.abspath(dir)
     
+    if os.path.exists(dir):
+        
+        data = {}
+        with open(dir, "r") as f:
+            data = json.load(f)
+        r = send_json("/terminal/new", data)    
+        
+        if "dir" in r:    
+            print("Success:")
+            for i in range(len(r["dir"])):
+                print(f"[{i+1}] - {r['dir'][i]}")
+            
+            print("Failed:")
+            for i in range(len(r["error"])):
+                print(f"[{i+1}] - {r['error'][i]}")
+    else:
+        print(f"Error eating the {dir} file")

@@ -13,7 +13,8 @@ from teco_utils.crud_documents import (
     find_document,
     update_metadata_document,
     delete_document,
-    _get_document
+    get_document,
+    create_documents
 )
 from teco_utils.cache import save_cache, get_cache
 from teco_utils.memory import (
@@ -30,13 +31,17 @@ MODE: bool = os.getenv("MODE", "false").lower() == "true"
 parser = argparse.ArgumentParser(description='Teco, tu gestor de documentos')
 subparsers = parser.add_subparsers(dest='order', help='Comandos disponibles')
 
-# Wakeup
+# ============= Wakeup
 parser_wakeup = subparsers.add_parser('wakeup', help='Up server')
 
-# Wakeup
+# ============= Sleep
 parser_sleep = subparsers.add_parser('sleep', help='Down server')
 
-# New
+# ============= Eat
+parser_eat = subparsers.add_parser('eat', help='Create a new document')
+parser_eat.add_argument('dir', help='Title of document')
+
+# ============= New
 parser_new = subparsers.add_parser('new', help='Create a new document')
 parser_new.add_argument('title', help='Title of document')
 parser_new.add_argument('-dir', nargs='?', type=str, help='Path of document')
@@ -45,12 +50,12 @@ parser_new.add_argument('-name', nargs='?', type=str, help='Name of document')
 parser_new.add_argument('-execution', nargs='?', type=str, help='Methods of execution')
 parser_new.add_argument('-abstract', nargs='?', type=str, help='Description of document')
 
-# Find
+# ============= Find
 parser_find = subparsers.add_parser('find', help='Find documents')
 parser_find.add_argument('query', help='Query')
 parser_find.add_argument('-k', nargs='?', type=str, help='Number of documents to list')
 
-# Update
+# ============= Update
 parser_update = subparsers.add_parser('update', help='Update document')
 parser_update.add_argument('id', help='ID')
 parser_update.add_argument('-title', nargs='?', type=str, help='Title')
@@ -58,7 +63,7 @@ parser_update.add_argument('-topics', nargs='?', type=str, help='Topics')
 parser_update.add_argument('-execution', nargs='?', type=str, help='Methods of execution')
 parser_update.add_argument('-abstract', nargs='?', type=str, help='Description of document')
 
-# Execution
+# ============= Execution
 parser_execution = subparsers.add_parser('execute', aliases=['exec'], help='Update document')
 parser_execution.add_argument('id', nargs='?', help='ID')
 parser_execution.add_argument('-d', nargs='?', help='Document position')
@@ -68,31 +73,31 @@ parser_execution.add_argument('-args', default="",nargs='?', help='ID')
 parser_memo = subparsers.add_parser('memory', aliases=['memo'], help='Memory commands')
 memo_sub = parser_memo.add_subparsers(dest="memo_order")
 
-# show
+# ===== show
 parser_show = memo_sub.add_parser("show", help="Show actual memory")
 parser_show = memo_sub.add_parser("all", help="Show all memories")
 
-# set
+# ===== set
 parser_set = memo_sub.add_parser("set", help="Set memory")
 parser_set.add_argument("name", help="Name of memory")
 
-# new 
+# ===== new 
 parser_new = memo_sub.add_parser("new", help="Create memory")
 parser_new.add_argument("name", help="Name of memory")
 parser_new.add_argument("direction", help="Direction of memory")
 # ============= End Memory
 
-# Delete
+# ============= Delete
 parser_delete = subparsers.add_parser('delete', aliases=['del'], help='Delete document')
 parser_delete.add_argument('id', help='ID')
 parser_delete.add_argument('-safe', nargs='?', default=MODE, help='Document position')
 
-# Open
+# ============= Open
 parser_open = subparsers.add_parser('open', aliases=['o'], help='Open document')
 parser_open.add_argument('id', nargs='?', help='ID')
 parser_open.add_argument('-d', nargs='?', help='Document position')
 
-# Show
+# ============= Show
 parser_show = subparsers.add_parser('show', aliases=['show'], help="Show document's info")
 parser_show.add_argument('id', nargs='?', help='ID')
 parser_show.add_argument('-d', nargs='?', help='Document position')
@@ -100,7 +105,7 @@ parser_show.add_argument('-d', nargs='?', help='Document position')
 args = parser.parse_args()
 
 def update():
-    doc = _get_document(args.id)
+    doc = get_document(args.id)
     if not doc: return
     try:
         update_metadata_document(
@@ -127,14 +132,14 @@ def find():
 
 def open():
     if args.d:
-        doc = get_cache()[int(args.d)]
+        doc = get_cache()[int(args.d)-1]
         if not doc: 
             print("Document not found")
             return
         open_document(doc["metadata"]["dir"], mode=1)
     
     else:
-        doc = _get_document(args.id)
+        doc = get_document(args.id)
         if not doc: return
         open_document(doc["metadatas"][0]["dir"], mode=1)
         
@@ -142,12 +147,12 @@ def show():
     if args.d:
         doc = get_cache()
         if args.d != "all":
-            print(json.dumps(doc[int(args.d)], indent=4))
+            print(json.dumps(doc[int(args.d)-1], indent=4))
         else:
             print(json.dumps(doc, indent=4))
         
     else:
-        doc = _get_document(args.id)
+        doc = get_document(args.id)
         if not doc: 
             print("Document not found")
             return
@@ -161,7 +166,7 @@ def show():
 
 def execution():
     if args.d:
-        dl = [int(d.strip()) for d in args.d.lower().split(",")]
+        dl = [(int(d.strip())-1) for d in args.d.lower().split(",")]
         argsl = [arg.strip().split(",") for arg in args.args.split()]
         cache = get_cache()
         for i in range(len(dl)):
@@ -176,7 +181,7 @@ def execution():
             )
     
     else:
-        doc = _get_document(args.id)
+        doc = get_document(args.id)
         if not doc: 
             print("Document not found")
             return
@@ -249,8 +254,10 @@ def main():
     elif args.order == "execution" or args.order == "exec":
         execution()
     
+    elif args.order == "eat":
+        create_documents(args.dir)
+
     elif args.order == "new":
-        print(args.title, args.name, args.topics, args.execution, args.abstract, args.dir)
         create_document(args.title, args.name, args.topics, args.execution, args.abstract, args.dir)
 
 if __name__=="__main__": 
