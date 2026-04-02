@@ -1,4 +1,4 @@
-import sys, os
+import sys, os, json
 from flask import (
     Flask, 
     Blueprint, 
@@ -71,8 +71,13 @@ def update_document_terminal():
 def delete_document_terminal():
     try:
         data: dict = request.get_json()
-        print(data)
-        if not delete_document(data["id"]): 
+
+        if "safe" in data:
+            safe_mode = data["safe"]
+        else:
+            safe_mode = False
+        
+        if not delete_document(data["id"], safe_mode): 
             raise Exception("El documento no se borró")
         return jsonify({
             "status":"ok"
@@ -85,9 +90,11 @@ def delete_document_terminal():
 def new_document_terminal():
     try:
         data: dict = request.get_json()
-        print("data")
-        dir = create_document(data["name"], "# Write your code here")
-        print("dir")
+        #print("data", json.dumps(data), ("dir" in data))
+        if not "dir" in data:
+            dir = create_document(data["name"], "# Write your code here")
+        else:
+            dir = data["dir"]
         metadata = {
             "title": data["title"],
             "name" : data["name"],
@@ -96,7 +103,7 @@ def new_document_terminal():
             "dir": dir
         }
         if not dir: raise Exception("Error")
-        new_document(f"{data["name"]}\n{data["abstract"]}", metadata)
+        new_document(f"{data["abstract"]}", metadata)
         return jsonify({
             "status":"ok",
             "dir": dir

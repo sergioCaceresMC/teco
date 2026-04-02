@@ -1,5 +1,5 @@
 import sys
-import os
+import os, json
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -10,14 +10,17 @@ def create_document(title: str,
                     name: str, 
                     topics: str, 
                     code: str, 
-                    abstract: str, 
-                    mode=2):
+                    abstract: str,
+                    dir: str,
+                    ):
     # Rellenar datos de metadatos
-    if not name:
+    if dir != "":
+        name = os.path.dirname(dir)
+    elif not name or name == "":
         extension = input("Extension:").removeprefix(".")
-        name = ".".join([title.replace(" ","_").lower(), extension])
+        name = ".".join([name.replace(" ","_").lower(), extension])
     else:
-        name = title.strip().lower()
+        name = name.strip().lower()
     if not abstract:
         abstract = input("Abstract:")
     if not code:
@@ -25,31 +28,36 @@ def create_document(title: str,
     if not topics:
         topics = input("Topics:")
     clean_topics = [topic.strip() for topic in topics.lower().split(",")]
-    #result_dir = open_document(".", name, mode)
     
     metadata = {
         "title": title,
         "name" : name,
-        "abstract": f"{title}\n{abstract}" ,
+        "abstract": f"{title}: {abstract}" ,
         "execution": code,
-        "topics": clean_topics,
-        #"dir": result_dir
+        "topics": clean_topics
     }
-    print(metadata)
+    if dir != "":
+        metadata["dir"] = dir
+    print(json.dumps(metadata, indent=4))
     try:
         r = send_json("/terminal/new", metadata)
     except Exception as e:
         print("Ha ocurrido un error al conectar con Teco-server")
         return
     if r["status"] == "ok":
-        open_document(r["dir"], "", mode)
+        if dir != "":
+            open_document(r["dir"], "", 0)
+        if dir == "":
+            open_document(r["dir"], "", 2)
+        print("Entrada guardada")
     else:
         print("Ha ocurrido un error al crear el documento")
         print(r["error"])
 
-def delete_document(id: str):
+def delete_document(id: str, mode: bool):
     data = {
-        "id": id
+        "id": id,
+        "safe": mode
     }
     try:
         r = send_json("/terminal/delete", data)
@@ -64,7 +72,7 @@ def update_metadata_document(
                             topics: str, 
                             code: str, 
                             abstract: str):
-    if not title:
+    if not title or title == "":
         title = input("Title: ").strip()
     if not abstract:
         abstract = input("Abstract: ").strip()
@@ -76,7 +84,7 @@ def update_metadata_document(
     
     old_metadata["title"]= title if (title != "" or title == None) else old_metadata["title"]
     
-    old_metadata["abstract"] = f"{title}\n{abstract}" if (abstract != "" or abstract == None) else old_metadata["abstract"]
+    old_metadata["abstract"] = f"{title}: {abstract}" if (abstract != "" or abstract == None) else old_metadata["abstract"]
 
     old_metadata["execution"]= "python"#code if (code != "" or code == None) else old_metadata["code"],
     

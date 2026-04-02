@@ -46,6 +46,7 @@ def find_document(query, k=5):
             {
                 "metadata": element.metadata,
                 "id": element.id,
+                "document": element.page_content,
                 "relevance": score
             }
         )
@@ -62,16 +63,16 @@ def new_document(
     ):
     return add_data(db, content=description, metadata=metadata)
 
-def delete_document(id: str):
+def delete_document(id: str, safe_mode: bool):
     doc = get_data(db, id)
     if not doc: return False
-    print(doc)
-    path = os.path.abspath(os.path.expanduser(doc["metadatas"][0]["dir"]))
     try: 
-        if os.path.exists(path):
-            os.remove(path)
-        else:
-            print(f"El archivo no existe: {path}")
+        if not safe_mode:
+            path = os.path.abspath(os.path.expanduser(doc["metadatas"][0]["dir"]))
+            if os.path.exists(path) :
+                os.remove(path)
+            else:
+                print(f"El archivo no existe: {path}")
         remove_data(database=db, ids=[id])
         return True
     except Exception as e:

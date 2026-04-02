@@ -22,7 +22,14 @@ def reset_data(embedding_model) -> Chroma:
     # Crear un documento dummy para inicializar la base
     dummy_doc = Document(
         page_content="This is my first memory",
-        metadata={"source": "system", "type": "init"}
+        metadata={
+            "title": "My first memory", 
+            "name": "", 
+            "dir": ".",
+            "abstract": "My first memory", 
+            "execution": "", 
+            "topics": ["init", "system"]
+        }
     )
     
     # Crear la base con un documento dummy

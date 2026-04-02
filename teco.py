@@ -25,6 +25,8 @@ from teco_utils.memory import (
 from teco_utils.open_document import open_document
 from teco_utils.teco_server import wakeup_teco, sleep_teco
 
+MODE: bool = os.getenv("MODE", "false").lower() == "true"
+
 parser = argparse.ArgumentParser(description='Teco, tu gestor de documentos')
 subparsers = parser.add_subparsers(dest='order', help='Comandos disponibles')
 
@@ -37,28 +39,30 @@ parser_sleep = subparsers.add_parser('sleep', help='Down server')
 # New
 parser_new = subparsers.add_parser('new', help='Create a new document')
 parser_new.add_argument('title', help='Title of document')
-parser_new.add_argument('--topics', nargs='?', type=str, help='Topics')
-parser_new.add_argument('--name', nargs='?', type=str, help='Name of document')
-parser_new.add_argument('--execution', nargs='?', type=str, help='Methods of execution')
-parser_new.add_argument('--abstract', nargs='?', type=str, help='Description of document')
+parser_new.add_argument('-dir', nargs='?', type=str, help='Path of document')
+parser_new.add_argument('-topics', nargs='?', type=str, help='Topics')
+parser_new.add_argument('-name', nargs='?', type=str, help='Name of document')
+parser_new.add_argument('-execution', nargs='?', type=str, help='Methods of execution')
+parser_new.add_argument('-abstract', nargs='?', type=str, help='Description of document')
 
 # Find
 parser_find = subparsers.add_parser('find', help='Find documents')
 parser_find.add_argument('query', help='Query')
-parser_find.add_argument('--k', nargs='?', type=str, help='Number of documents to list')
+parser_find.add_argument('-k', nargs='?', type=str, help='Number of documents to list')
 
 # Update
 parser_update = subparsers.add_parser('update', help='Update document')
 parser_update.add_argument('id', help='ID')
-parser_update.add_argument('--title', nargs='?', type=str, help='Title')
-parser_update.add_argument('--topics', nargs='?', type=str, help='Topics')
-parser_update.add_argument('--execution', nargs='?', type=str, help='Methods of execution')
-parser_update.add_argument('--abstract', nargs='?', type=str, help='Description of document')
+parser_update.add_argument('-title', nargs='?', type=str, help='Title')
+parser_update.add_argument('-topics', nargs='?', type=str, help='Topics')
+parser_update.add_argument('-execution', nargs='?', type=str, help='Methods of execution')
+parser_update.add_argument('-abstract', nargs='?', type=str, help='Description of document')
 
 # Execution
 parser_execution = subparsers.add_parser('execute', aliases=['exec'], help='Update document')
 parser_execution.add_argument('id', nargs='?', help='ID')
-parser_execution.add_argument('-n', nargs='?', help='ID')
+parser_execution.add_argument('-d', nargs='?', help='Document position')
+parser_execution.add_argument('-args', default="",nargs='?', help='ID')
 
 # ============= Memory
 parser_memo = subparsers.add_parser('memory', aliases=['memo'], help='Memory commands')
@@ -81,16 +85,17 @@ parser_new.add_argument("direction", help="Direction of memory")
 # Delete
 parser_delete = subparsers.add_parser('delete', aliases=['del'], help='Delete document')
 parser_delete.add_argument('id', help='ID')
+parser_delete.add_argument('-safe', nargs='?', default=MODE, help='Document position')
 
 # Open
 parser_open = subparsers.add_parser('open', aliases=['o'], help='Open document')
 parser_open.add_argument('id', nargs='?', help='ID')
-parser_open.add_argument('-n', nargs='?', help='ID')
+parser_open.add_argument('-d', nargs='?', help='Document position')
 
 # Show
 parser_show = subparsers.add_parser('show', aliases=['show'], help="Show document's info")
 parser_show.add_argument('id', nargs='?', help='ID')
-parser_show.add_argument('-n', nargs='?', help='ID')
+parser_show.add_argument('-d', nargs='?', help='Document position')
 
 args = parser.parse_args()
 
@@ -121,68 +126,71 @@ def find():
             pass
 
 def open():
-    if args.n:
-        try:
-            doc = get_cache()[int(args.n)]
-            #print(doc)
-            open_document(doc["metadata"]["dir"], mode=1)
-        except Exception as e:
-            print("Error in arg")
-            doc = False
+    if args.d:
+        doc = get_cache()[int(args.d)]
+        if not doc: 
+            print("Document not found")
+            return
+        open_document(doc["metadata"]["dir"], mode=1)
+    
     else:
         doc = _get_document(args.id)
         if not doc: return
-        try:
-            #print("dir:",doc["metadatas"][0]["dir"])
-            open_document(doc["metadatas"][0]["dir"], mode=1)
-        except Exception as e:
-            print(e)
-
+        open_document(doc["metadatas"][0]["dir"], mode=1)
+        
 def show():
-    if args.n:
-        try:
-            doc = get_cache()[int(args.n)]
-            print(json.dumps(doc, indent=4)) 
-        except Exception as e:
-            print("Error in arg")
-            doc = False
+    if args.d:
+        doc = get_cache()
+        if args.d != "all":
+            print(json.dumps(doc[int(args.d)], indent=4))
+        else:
+            print(json.dumps(doc, indent=4))
+        
     else:
         doc = _get_document(args.id)
-        if not doc: return
-        try:
-            print(json.dumps(doc["metadatas"][0], indent=4)) 
-        except Exception as e:
-            print(e)
+        if not doc: 
+            print("Document not found")
+            return
+        print(json.dumps(
+            {
+                "id": args.id, 
+                "document": doc["documents"][0], 
+                "metadata": doc["metadatas"][0]
+            }, indent=4)
+        )
 
 def execution():
-    if args.n:
-        try:
-            nl = [int(n.strip()) for n in args.n.lower().split(",")]
-            for n in nl:
-                doc = get_cache()[n]
-                subprocess.run([
-                    'wt', doc["metadata"]["execution"], doc["metadata"]["dir"]
-                ], shell=False, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
-        except Exception as e:
-            print("Error in arg")
-            doc = False
+    if args.d:
+        dl = [int(d.strip()) for d in args.d.lower().split(",")]
+        argsl = [arg.strip().split(",") for arg in args.args.split()]
+        cache = get_cache()
+        for i in range(len(dl)):
+            doc = cache[dl[i]]
+            command: list = ['wt', doc["metadata"]["execution"], doc["metadata"]["dir"]]
+            command.extend(argsl[i])
+            print(command)
+            subprocess.run(
+                command, 
+                shell=False, 
+                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP
+            )
+    
     else:
         doc = _get_document(args.id)
-        if not doc: return
-        try:
-            subprocess.run([
-                'wt', doc["metadatas"][0]["execution"], doc["metadatas"][0]["dir"]
-            ], shell=False, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
-        except Exception as e:
-            pass
-
-def delete():
-    try:
-        if delete_document(args.id):
-            print("Archivo eliminado con éxito")
+        if not doc: 
+            print("Document not found")
             return
-    except Exception as e:
-        pass
+        command = ['wt', doc["metadata"]["execution"], doc["metadata"]["dir"]]
+        arg: str = args.args
+        command.append(arg.strip().split())
+        subprocess.run([
+            'wt', doc["metadatas"][0]["execution"], doc["metadatas"][0]["dir"]
+        ], shell=False, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+        
+def delete():
+    if delete_document(args.id, args.safe):
+        print("Archivo eliminado con éxito")
+        return
     print("Error al eliminar el archivo")
 
 def memory():
@@ -242,7 +250,13 @@ def main():
         execution()
     
     elif args.order == "new":
-        create_document(args.title, args.name, args.topics, args.execution, args.abstract)
+        print(args.title, args.name, args.topics, args.execution, args.abstract, args.dir)
+        create_document(args.title, args.name, args.topics, args.execution, args.abstract, args.dir)
 
 if __name__=="__main__": 
-    main()
+    try:
+        main()
+    except Exception as e:
+        print("Algo ha hecho ¡¡BOOOM!!\n",e)
+
+        
