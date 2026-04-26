@@ -82,6 +82,7 @@ def add_data(
         logger.info(f"{len(documents)} documents were added")
         return True
     except Exception as e:
+        print("Error in database:", e)
         return False
 
 def update_data(database, id, new_metadata, new_content):

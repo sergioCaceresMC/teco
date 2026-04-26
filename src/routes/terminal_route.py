@@ -95,6 +95,7 @@ def new_document_terminal():
         errors: list = []
         for doc in docs:
             try:
+                dir = ""
                 if not "dir" in doc:
                     dir = create_document(doc["name"], "# Write your code here")
                 else:
@@ -108,11 +109,11 @@ def new_document_terminal():
                 }
 
                 if not dir: raise Exception("Error")
-                docs_dir.append(doc["title"])
-                new_document(f"{doc["abstract"]}", metadata)
-
+                docs_dir.append(dir)
+                r = new_document(f"{doc["abstract"]}", metadata)
+                print("Nombre:", doc["title"], "Status:", r)
+                if not r: raise Exception("Error to create object")
             except Exception as e:
-
                 errors.append(doc["title"])
         
         return jsonify({

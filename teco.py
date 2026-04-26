@@ -44,7 +44,7 @@ parser_eat.add_argument('dir', help='Title of document')
 # ============= New
 parser_new = subparsers.add_parser('new', help='Create a new document')
 parser_new.add_argument('title', help='Title of document')
-parser_new.add_argument('-dir', nargs='?', type=str, help='Path of document')
+parser_new.add_argument('-dir', nargs='?', default="", type=str, help='Path of document')
 parser_new.add_argument('-topics', nargs='?', type=str, help='Topics')
 parser_new.add_argument('-name', nargs='?', type=str, help='Name of document')
 parser_new.add_argument('-execution', nargs='?', type=str, help='Methods of execution')
@@ -167,12 +167,17 @@ def show():
 def execution():
     if args.d:
         dl = [(int(d.strip())-1) for d in args.d.lower().split(",")]
+        print(dl)
         argsl = [arg.strip().split(",") for arg in args.args.split()]
+        print(args)
         cache = get_cache()
         for i in range(len(dl)):
             doc = cache[dl[i]]
             command: list = ['wt', doc["metadata"]["execution"], doc["metadata"]["dir"]]
-            command.extend(argsl[i])
+            try:
+                command.extend(argsl[i])
+            except Exception as e:
+                pass
             print(command)
             subprocess.run(
                 command, 
@@ -185,7 +190,7 @@ def execution():
         if not doc: 
             print("Document not found")
             return
-        command = ['wt', doc["metadata"]["execution"], doc["metadata"]["dir"]]
+        command = ['wt', doc["metadatas"][0]["execution"], doc["metadatas"][0]["dir"]]
         arg: str = args.args
         command.append(arg.strip().split())
         subprocess.run([
@@ -261,9 +266,6 @@ def main():
         create_document(args.title, args.name, args.topics, args.execution, args.abstract, args.dir)
 
 if __name__=="__main__": 
-    try:
-        main()
-    except Exception as e:
-        print("Algo ha hecho ¡¡BOOOM!!\n",e)
+    main()
 
         

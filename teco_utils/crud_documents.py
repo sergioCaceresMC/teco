@@ -42,6 +42,7 @@ def create_document(title: str,
     # print(json.dumps(metadata, indent=4))
     try:
         r = send_json("/terminal/new", {"docs": [metadata]})
+        print(r)
     except Exception as e:
         print("Ha ocurrido un error al conectar con Teco-server")
         return

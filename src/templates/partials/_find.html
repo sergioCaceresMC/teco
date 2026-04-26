@@ -1,0 +1,36 @@
+<div style="display: flex; flex-direction: column; gap: 20px">
+  {% for element in elements %}
+  <button
+    class="outline"
+    data-dir='{{ element["metadata"]["dir"] }}'
+    onclick="sendDir(this.dataset.dir)"
+  >
+    {{ element["metadata"]["title"] }}
+  </button>
+  {% endfor %}
+</div>
+
+<div id="results-find"></div>
+
+<script>
+  function sendDir(dir) {
+    fetch("/web/get", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ dir: dir }),
+    })
+      .then((res) => res.text())
+      .then((html) => {
+        const container = document.getElementById("results-find");
+        container.innerHTML = html;
+
+        // 🔥 IMPORTANTE: re-aplicar highlight
+        container.querySelectorAll("pre code").forEach((block) => {
+          hljs.highlightElement(block);
+        });
+      })
+      .catch((err) => console.error(err));
+  }
+</script>
