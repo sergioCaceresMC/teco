@@ -1,38 +1,54 @@
 import sys
 import os
 import logging
-from langchain_community.embeddings import HuggingFaceEmbeddings
+from openai import OpenAI
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from database.db_crud import (
-    get_database, 
-    add_data, 
-    find_data, 
-    remove_data, 
+    get_database,
     get_data,
-    update_data
+    update_data,
+    remove_data,
+    add_data,
+    find_data
 )
 
-MODEL_PATH: str = str(os.getenv("MODEL_PATH"))
-MODEL_DEVICE: str = str(os.getenv("DEVICE", 'cpu'))
 logger = logging.getLogger(__name__)
 
+MODEL_NAME = os.getenv("EMBEDDING_MODEL", "qwen3-embedding:4b")
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
 
 db = None
+
+
+class OpenAIEmbeddingFunction:
+    def __init__(self):
+        self.client = OpenAI(
+            base_url=OLLAMA_BASE_URL,
+            api_key="ollama"
+        )
+        self.model = MODEL_NAME
+
+    def __call__(self, texts):
+        if isinstance(texts, str):
+            texts = [texts]
+
+        response = self.client.embeddings.create(
+            model=self.model,
+            input=texts
+        )
+
+        return [item.embedding for item in response.data]
+
 
 def init_system():
     global db
     try:
-        embeddings = HuggingFaceEmbeddings(
-            model_name=MODEL_PATH,
-            model_kwargs={'device': MODEL_DEVICE},
-            encode_kwargs={'normalize_embeddings': True}
-        )
+        embeddings = OpenAIEmbeddingFunction()
         db = get_database(embeddings)
     except Exception as e:
         logger.error(e)
-        return
 
 def find_document(query, k=5):
     global db
